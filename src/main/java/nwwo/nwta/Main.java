@@ -1,19 +1,26 @@
 package nwwo.nwta;
 
-// Press Shift twice to open the Search Everywhere dialog and type `show whitespaces`,
-// then press Enter. You can now see whitespace characters in your code.
+import core.GameCanvas;
+import javax.swing.JFrame;
+import javax.swing.SwingUtilities;
+
 public class Main {
     public static void main(String[] args) {
-        // Press Alt+Enter with your caret at the highlighted text to see how
-        // IntelliJ IDEA suggests fixing it.
-        System.out.printf("Hello and welcome!");
+        // Uruchomienie GUI w bezpiecznym wątku Event Dispatch Thread
+        SwingUtilities.invokeLater(() -> {
+            JFrame window = new JFrame("Dungeon Crawler");
+            window.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+            window.setResizable(false);
 
-        // Press Shift+F10 or click the green arrow button in the gutter to run the code.
-        for (int i = 1; i <= 5; i++) {
+            GameCanvas canvas = new GameCanvas();
+            window.add(canvas);
+            window.pack(); // Dopasowuje rozmiar okna do preferredSize z GameCanvas
 
-            // Press Shift+F9 to start debugging your code. We have set one breakpoint
-            // for you, but you can always add more by pressing Ctrl+F8.
-            System.out.println("i = " + i);
-        }
+            window.setLocationRelativeTo(null); // Wyśrodkowanie okna na ekranie
+            window.setVisible(true);
+
+            canvas.requestFocusInWindow();
+            canvas.startGame();
+        });
     }
 }
