@@ -6,7 +6,9 @@
   <component name="ChangeListManager">
     <list default="true" id="e69db6d7-7d81-4c7e-b3fc-f89ef9e1d6ef" name="Changes" comment="">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/entities/Player.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/entities/Player.java" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/main/java/graphics/AssetManager.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/graphics/AssetManager.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/graphics/HudRenderer.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/graphics/HudRenderer.java" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -85,7 +87,7 @@
       <workItem from="1795869076882" duration="1790000" />
       <workItem from="1795871519769" duration="2539000" />
       <workItem from="1795961690028" duration="13000" />
-      <workItem from="1795961713233" duration="769000" />
+      <workItem from="1795961713233" duration="1070000" />
     </task>
     <servers />
   </component>

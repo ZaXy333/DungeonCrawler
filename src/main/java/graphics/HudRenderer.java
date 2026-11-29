@@ -12,47 +12,42 @@ import java.awt.Stroke;
 
 public class HudRenderer {
 
-    public void draw(Graphics2D g2d, Player player, int score, int level, Point mousePos, int canvasWidth, int canvasHeight) {
+    public void draw(Graphics2D g2d, Player player, int score, int level, int enemiesLeft, Point mousePos, int canvasWidth, int canvasHeight) {
         g2d.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 
-        // Pasek zdrowia gracza w lewym górnym rogu (kształty geometryczne i wypełnienia)
+        // 1. Panel HUD w lewym górnym rogu
         int barX = 16;
         int barY = 14;
         int barWidth = 180;
         int barHeight = 20;
 
-        // Półprzezroczyste tło panelu HUD
-        g2d.setColor(new Color(15, 15, 20, 200));
-        g2d.fillRoundRect(10, 8, 360, 32, 10, 10);
+        g2d.setColor(new Color(15, 15, 20, 210));
+        g2d.fillRoundRect(10, 8, 460, 32, 10, 10);
         g2d.setColor(new Color(120, 125, 140));
-        g2d.drawRoundRect(10, 8, 360, 32, 10, 10);
+        g2d.drawRoundRect(10, 8, 460, 32, 10, 10);
 
-        // Tło paska HP
         g2d.setColor(new Color(60, 20, 20));
         g2d.fillRoundRect(barX, barY, barWidth, barHeight, 6, 6);
 
-        // Wypełnienie aktualnego HP
         double hpRatio = (double) player.getHp() / player.getMaxHp();
         int currentBarWidth = (int) (barWidth * hpRatio);
         g2d.setColor(hpRatio > 0.3 ? new Color(210, 50, 50) : new Color(255, 120, 0));
         g2d.fillRoundRect(barX, barY, currentBarWidth, barHeight, 6, 6);
 
-        // Ramka paska HP
         g2d.setColor(Color.WHITE);
         g2d.drawRoundRect(barX, barY, barWidth, barHeight, 6, 6);
 
-        // Tekst na pasku HP i statystyki
         g2d.setFont(new Font("SansSerif", Font.BOLD, 12));
         g2d.drawString("HP: " + player.getHp() + " / " + player.getMaxHp(), barX + 52, barY + 15);
-        g2d.drawString("Poziom: " + level + "   |   Punkty: " + score, barX + barWidth + 16, barY + 15);
+        g2d.drawString("Poziom: " + level + "  |  Wrogowie: " + enemiesLeft + "  |  Wynik: " + score, barX + barWidth + 14, barY + 15);
 
-        // Dolny pasek podpowiedzi
+        // 2. Dolny pasek podpowiedzi
         g2d.setColor(new Color(200, 205, 215));
         g2d.setFont(new Font("SansSerif", Font.PLAIN, 13));
-        g2d.drawString("Ruch: WSAD / Strzałki   |   Rzut mieczem: Lewy przycisk myszy (LPM)", 15, canvasHeight - 8);
+        g2d.drawString("Ruch: WSAD / Strzałki   |   Rzut mieczem: LPM   |   Restart: R", 15, canvasHeight - 8);
 
-        // Celownik na pozycji kursora (okrąg + krzyżyk z linii)
-        if (mousePos != null) {
+        // 3. Celownik na pozycji kursora
+        if (mousePos != null && player.getHp() > 0) {
             Stroke oldStroke = g2d.getStroke();
             g2d.setStroke(new BasicStroke(1.5f));
             g2d.setColor(new Color(255, 220, 80, 220));
@@ -64,6 +59,21 @@ public class HudRenderer {
             g2d.drawLine(mx, my - 12, mx, my + 12);
 
             g2d.setStroke(oldStroke);
+        }
+
+        // 4. Ekran Game Over po śmierci gracza
+        if (player.getHp() <= 0) {
+            g2d.setColor(new Color(0, 0, 0, 180));
+            g2d.fillRect(0, 0, canvasWidth, canvasHeight);
+
+            g2d.setColor(new Color(220, 60, 60));
+            g2d.setFont(new Font("SansSerif", Font.BOLD, 42));
+            g2d.drawString("KONIEC GRY", canvasWidth / 2 - 130, canvasHeight / 2 - 20);
+
+            g2d.setColor(Color.WHITE);
+            g2d.setFont(new Font("SansSerif", Font.BOLD, 18));
+            g2d.drawString("Zdobyte punkty: " + score + " (Poziom " + level + ")", canvasWidth / 2 - 125, canvasHeight / 2 + 20);
+            g2d.drawString("Wciśnij [R], aby zagrać ponownie", canvasWidth / 2 - 135, canvasHeight / 2 + 55);
         }
     }
 }

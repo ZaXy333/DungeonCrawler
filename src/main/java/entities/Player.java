@@ -128,6 +128,15 @@ public class Player extends Entity {
         g2d.setComposite(originalComposite);
     }
 
+    public void heal(int amount) {
+        hp = Math.min(maxHp, hp + amount);
+    }
+
+    public void resetPosition(double startX, double startY) {
+        this.x = startX;
+        this.y = startY;
+    }
+
     public void setUp(boolean up) { this.up = up; }
     public void setDown(boolean down) { this.down = down; }
     public void setLeft(boolean left) { this.left = left; }
