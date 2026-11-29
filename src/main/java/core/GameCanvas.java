@@ -1,10 +1,12 @@
 package core;
 
+import audio.SoundManager;
 import entities.Enemy;
 import entities.Player;
 import entities.Projectile;
 import graphics.AssetManager;
 import graphics.HudRenderer;
+import graphics.MenuRenderer;
 import world.LevelMap;
 
 import javax.swing.AbstractAction;
@@ -31,6 +33,13 @@ import java.util.Random;
 
 public class GameCanvas extends JComponent implements ActionListener {
 
+    public enum GameState {
+        MAIN_MENU,
+        PLAYING,
+        PAUSED,
+        GAME_OVER
+    }
+
     public static final int WIDTH = 800;
     public static final int HEIGHT = 600;
     private static final int FPS = 60;
@@ -39,7 +48,12 @@ public class GameCanvas extends JComponent implements ActionListener {
     private final AssetManager assetManager;
     private final LevelMap levelMap;
     private final HudRenderer hudRenderer;
+    private final MenuRenderer menuRenderer;
+    private final SoundManager soundManager;
     private final Random random = new Random();
+
+    private GameState gameState = GameState.MAIN_MENU;
+    private String pauseStatusMessage = "";
 
     private Player player;
     private final List<Projectile> projectiles = new ArrayList<>();
@@ -57,8 +71,12 @@ public class GameCanvas extends JComponent implements ActionListener {
         assetManager = new AssetManager();
         levelMap = new LevelMap(assetManager);
         hudRenderer = new HudRenderer();
+        menuRenderer = new MenuRenderer();
+        soundManager = new SoundManager();
 
         initNewGame();
+        gameState = GameState.MAIN_MENU; // Startujemy w menu głównym
+
         setupKeyBindings();
         setupMouseControls();
 
@@ -73,10 +91,44 @@ public class GameCanvas extends JComponent implements ActionListener {
         player = new Player(LevelMap.TILE_SIZE + 2, LevelMap.TILE_SIZE - 8, assetManager, levelMap);
         projectiles.clear();
         spawnEnemiesForLevel(currentLevel);
+        pauseStatusMessage = "";
+        gameState = GameState.PLAYING;
+    }
+
+    private void loadSavedGame() {
+        SaveManager.SaveData data = SaveManager.loadGame();
+        if (data == null) return;
+
+        currentLevel = data.level();
+        score = data.score();
+
+        // Odtworzenie dokładnego układu mapy
+        if (!data.mapData().isEmpty()) {
+            levelMap.deserializeGrid(data.mapData());
+        } else {
+            levelMap.generateLevel();
+        }
+
+        // Odtworzenie pozycji i HP gracza
+        player = new Player(data.playerX(), data.playerY(), assetManager, levelMap);
+        player.setHp(data.playerHp());
+
+        // Odtworzenie wszystkich przeciwników, ich typów, pozycji i HP
+        projectiles.clear();
+        enemies.clear();
+        for (SaveManager.EnemySaveData esd : data.enemies()) {
+            Enemy enemy = new Enemy(esd.x(), esd.y(), esd.type(), assetManager, levelMap, player, currentLevel);
+            enemy.setHp(esd.hp());
+            enemies.add(enemy);
+        }
+
+        pauseStatusMessage = "";
+        gameState = GameState.PLAYING;
     }
 
     private void advanceToNextLevel() {
         currentLevel++;
+        soundManager.playEffect("levelcomplete");
         levelMap.generateLevel();
         player.resetPosition(LevelMap.TILE_SIZE + 2, LevelMap.TILE_SIZE - 8);
         player.heal(25);
@@ -86,21 +138,38 @@ public class GameCanvas extends JComponent implements ActionListener {
 
     private void spawnEnemiesForLevel(int level) {
         enemies.clear();
-        int count = 3 + level * 2; // Poziom 1 -> 5 wrogów, Poziom 2 -> 7 itd.
-        int enemyHp = 50 + (level - 1) * 15;
 
+        boolean isBossLevel = (level % 5 == 0);
+        if (isBossLevel) {
+            double bx = 18 * LevelMap.TILE_SIZE;
+            double by = 12 * LevelMap.TILE_SIZE;
+            enemies.add(new Enemy(bx, by, Enemy.EnemyType.BOSS, assetManager, levelMap, player, level));
+        }
+
+        int count = isBossLevel ? 3 : (3 + level * 2);
         int spawned = 0;
         int attempts = 0;
-        while (spawned < count && attempts < 200) {
-            attempts++;
-            int col = 4 + random.nextInt(LevelMap.COLS - 5);
-            int row = 4 + random.nextInt(LevelMap.ROWS - 5);
 
-            // Spawn tylko na wolnej podłodze, z dala od rogu startowego gracza
+        while (spawned < count && attempts < 250) {
+            attempts++;
+            int col = 4 + random.nextInt(LevelMap.COLS - 6);
+            int row = 4 + random.nextInt(LevelMap.ROWS - 6);
+
             if (levelMap.getTileAt(col, row) == 0) {
                 double ex = col * LevelMap.TILE_SIZE + 2;
                 double ey = row * LevelMap.TILE_SIZE + 2;
-                enemies.add(new Enemy(ex, ey, assetManager, levelMap, player, enemyHp));
+
+                int roll = random.nextInt(100);
+                Enemy.EnemyType type;
+                if (roll < 45) {
+                    type = Enemy.EnemyType.SKELETON;
+                } else if (roll < 80) {
+                    type = Enemy.EnemyType.IMP;
+                } else {
+                    type = Enemy.EnemyType.ORC;
+                }
+
+                enemies.add(new Enemy(ex, ey, type, assetManager, levelMap, player, level));
                 spawned++;
             }
         }
@@ -111,8 +180,16 @@ public class GameCanvas extends JComponent implements ActionListener {
             @Override
             public void mousePressed(MouseEvent e) {
                 requestFocusInWindow();
-                if (e.getButton() == MouseEvent.BUTTON1 && player.getHp() > 0) {
-                    shootProjectile(e.getX(), e.getY());
+                if (e.getButton() != MouseEvent.BUTTON1) return;
+
+                Point click = e.getPoint();
+
+                if (gameState == GameState.MAIN_MENU) {
+                    handleMainMenuClick(click);
+                } else if (gameState == GameState.PAUSED) {
+                    handlePauseMenuClick(click);
+                } else if (gameState == GameState.PLAYING) {
+                    shootProjectile(click.x, click.y);
                 }
             }
 
@@ -131,6 +208,33 @@ public class GameCanvas extends JComponent implements ActionListener {
         addMouseMotionListener(mouseHandler);
     }
 
+    private void handleMainMenuClick(Point click) {
+        if (menuRenderer.btnNewGame.contains(click)) {
+            initNewGame();
+        } else if (menuRenderer.btnLoadGame.contains(click) && SaveManager.hasSaveFile()) {
+            loadSavedGame();
+        } else if (menuRenderer.btnMainExit.contains(click)) {
+            soundManager.stopMusic();
+            System.exit(0);
+        }
+    }
+
+    private void handlePauseMenuClick(Point click) {
+        if (menuRenderer.btnResume.contains(click)) {
+            gameState = GameState.PLAYING;
+            pauseStatusMessage = "";
+        } else if (menuRenderer.btnSaveGame.contains(click)) {
+            boolean saved = SaveManager.saveGame(currentLevel, score, levelMap, player, enemies);
+            pauseStatusMessage = saved ? "Stan gry został pomyślnie zapisany!" : "Błąd podczas zapisu gry!";
+        } else if (menuRenderer.btnToMainMenu.contains(click)) {
+            pauseStatusMessage = "";
+            gameState = GameState.MAIN_MENU;
+        } else if (menuRenderer.btnPauseExit.contains(click)) {
+            soundManager.stopMusic();
+            System.exit(0);
+        }
+    }
+
     private void shootProjectile(int targetX, int targetY) {
         if (attackCooldown > 0) return;
 
@@ -142,6 +246,7 @@ public class GameCanvas extends JComponent implements ActionListener {
                 assetManager.swordProjectile
         );
         projectiles.add(p);
+        soundManager.playEffect("throw");
         attackCooldown = 18;
     }
 
@@ -170,8 +275,27 @@ public class GameCanvas extends JComponent implements ActionListener {
         bindKey(im, am, KeyEvent.VK_RIGHT, "right_arr_rel", false, () -> player.setRight(false));
 
         bindKey(im, am, KeyEvent.VK_R, "restart_game", true, () -> {
-            if (player.getHp() <= 0) {
+            if (gameState == GameState.GAME_OVER) {
                 initNewGame();
+            }
+        });
+
+        bindKey(im, am, KeyEvent.VK_SPACE, "dash_space", true, () -> {
+            if (gameState == GameState.PLAYING && player.tryDash()) {
+                soundManager.playEffect("dash");
+            }
+        });
+
+        bindKey(im, am, KeyEvent.VK_M, "toggle_mute", true, soundManager::toggleMute);
+
+        // ESC otwiera/zamyka menu pauzy podczas rozgrywki
+        bindKey(im, am, KeyEvent.VK_ESCAPE, "toggle_pause", true, () -> {
+            if (gameState == GameState.PLAYING) {
+                pauseStatusMessage = "";
+                gameState = GameState.PAUSED;
+            } else if (gameState == GameState.PAUSED) {
+                pauseStatusMessage = "";
+                gameState = GameState.PLAYING;
             }
         });
     }
@@ -187,6 +311,7 @@ public class GameCanvas extends JComponent implements ActionListener {
     }
 
     public void startGame() {
+        soundManager.playMusic("/audio/bgm.wav");
         gameTimer.start();
     }
 
@@ -197,17 +322,18 @@ public class GameCanvas extends JComponent implements ActionListener {
     }
 
     private void updateLogic() {
-        if (player.getHp() <= 0) {
-            return; // Zatrzymanie logiki gry na ekranie Game Over
+        // Logika świata działa wyłącznie w stanie PLAYING
+        if (gameState != GameState.PLAYING) {
+            return;
         }
 
         if (attackCooldown > 0) {
             attackCooldown--;
         }
 
+        int hpBeforeUpdate = player.getHp();
         player.update();
 
-        // Aktualizacja pocisków i detekcja trafień w przeciwników
         Iterator<Projectile> projIt = projectiles.iterator();
         while (projIt.hasNext()) {
             Projectile p = projIt.next();
@@ -217,6 +343,7 @@ public class GameCanvas extends JComponent implements ActionListener {
                 for (Enemy enemy : enemies) {
                     if (p.getBounds().intersects(enemy.getBounds())) {
                         enemy.takeDamage(p.getDamage());
+                        soundManager.playEffect("hit");
                         p.deactivate();
                         break;
                     }
@@ -228,18 +355,24 @@ public class GameCanvas extends JComponent implements ActionListener {
             }
         }
 
-        // Aktualizacja przeciwników (AI) i usuwanie pokonanych
         Iterator<Enemy> enemyIt = enemies.iterator();
         while (enemyIt.hasNext()) {
             Enemy enemy = enemyIt.next();
             enemy.update();
             if (enemy.isDead()) {
-                score += 100;
+                score += enemy.getScoreReward();
                 enemyIt.remove();
             }
         }
 
-        // Przejście do kolejnego poziomu po pokonaniu wszystkich wrogów
+        if (player.getHp() <= 0) {
+            soundManager.playEffect("death");
+            gameState = GameState.GAME_OVER;
+            return;
+        } else if (player.getHp() < hpBeforeUpdate) {
+            soundManager.playPlayerHurt();
+        }
+
         if (enemies.isEmpty()) {
             advanceToNextLevel();
         }
@@ -255,7 +388,13 @@ public class GameCanvas extends JComponent implements ActionListener {
         g2d.setColor(new Color(20, 20, 26));
         g2d.fillRect(0, 0, getWidth(), getHeight());
 
+        // Scena gry (w menu głównym stanowi estetyczne tło)
         levelMap.draw(g2d);
+
+        if (gameState == GameState.MAIN_MENU) {
+            menuRenderer.drawMainMenu(g2d, mousePosition, SaveManager.hasSaveFile(), WIDTH, HEIGHT);
+            return;
+        }
 
         for (Enemy enemy : enemies) {
             enemy.draw(g2d);
@@ -267,6 +406,12 @@ public class GameCanvas extends JComponent implements ActionListener {
             p.draw(g2d);
         }
 
-        hudRenderer.draw(g2d, player, score, currentLevel, enemies.size(), mousePosition, WIDTH, HEIGHT);
+        // Celownik pokazujemy tylko podczas aktywnej gry
+        Point activeCrosshair = (gameState == GameState.PLAYING) ? mousePosition : null;
+        hudRenderer.draw(g2d, player, score, currentLevel, enemies.size(), activeCrosshair, WIDTH, HEIGHT);
+
+        if (gameState == GameState.PAUSED) {
+            menuRenderer.drawPauseMenu(g2d, mousePosition, pauseStatusMessage, WIDTH, HEIGHT);
+        }
     }
 }

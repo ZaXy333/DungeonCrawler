@@ -15,36 +15,53 @@ public class HudRenderer {
     public void draw(Graphics2D g2d, Player player, int score, int level, int enemiesLeft, Point mousePos, int canvasWidth, int canvasHeight) {
         g2d.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 
-        // 1. Panel HUD w lewym górnym rogu
+        // 1. Panel HUD w lewym górnym rogu (HP + Stamina + statystyki)
         int barX = 16;
-        int barY = 14;
+        int hpBarY = 13;
+        int staminaBarY = 33;
         int barWidth = 180;
-        int barHeight = 20;
+        int hpBarHeight = 16;
+        int staminaBarHeight = 10;
 
-        g2d.setColor(new Color(15, 15, 20, 210));
-        g2d.fillRoundRect(10, 8, 460, 32, 10, 10);
+        g2d.setColor(new Color(15, 15, 20, 215));
+        g2d.fillRoundRect(10, 8, 470, 42, 10, 10);
         g2d.setColor(new Color(120, 125, 140));
-        g2d.drawRoundRect(10, 8, 460, 32, 10, 10);
+        g2d.drawRoundRect(10, 8, 470, 42, 10, 10);
 
+        // Pasek HP (czerwony)
         g2d.setColor(new Color(60, 20, 20));
-        g2d.fillRoundRect(barX, barY, barWidth, barHeight, 6, 6);
+        g2d.fillRoundRect(barX, hpBarY, barWidth, hpBarHeight, 5, 5);
 
         double hpRatio = (double) player.getHp() / player.getMaxHp();
-        int currentBarWidth = (int) (barWidth * hpRatio);
         g2d.setColor(hpRatio > 0.3 ? new Color(210, 50, 50) : new Color(255, 120, 0));
-        g2d.fillRoundRect(barX, barY, currentBarWidth, barHeight, 6, 6);
+        g2d.fillRoundRect(barX, hpBarY, (int) (barWidth * hpRatio), hpBarHeight, 5, 5);
 
         g2d.setColor(Color.WHITE);
-        g2d.drawRoundRect(barX, barY, barWidth, barHeight, 6, 6);
+        g2d.drawRoundRect(barX, hpBarY, barWidth, hpBarHeight, 5, 5);
 
+        g2d.setFont(new Font("SansSerif", Font.BOLD, 11));
+        g2d.drawString("HP: " + player.getHp() + " / " + player.getMaxHp(), barX + 54, hpBarY + 12);
+
+        // Pasek Staminy (niebieski)
+        g2d.setColor(new Color(18, 35, 65));
+        g2d.fillRoundRect(barX, staminaBarY, barWidth, staminaBarHeight, 4, 4);
+
+        double staminaRatio = player.getStamina() / player.getMaxStamina();
+        g2d.setColor(staminaRatio >= 0.35 ? new Color(55, 155, 245) : new Color(90, 115, 150));
+        g2d.fillRoundRect(barX, staminaBarY, (int) (barWidth * staminaRatio), staminaBarHeight, 4, 4);
+
+        g2d.setColor(new Color(180, 215, 255));
+        g2d.drawRoundRect(barX, staminaBarY, barWidth, staminaBarHeight, 4, 4);
+
+        // Statystyki obok pasków
+        g2d.setColor(Color.WHITE);
         g2d.setFont(new Font("SansSerif", Font.BOLD, 12));
-        g2d.drawString("HP: " + player.getHp() + " / " + player.getMaxHp(), barX + 52, barY + 15);
-        g2d.drawString("Poziom: " + level + "  |  Wrogowie: " + enemiesLeft + "  |  Wynik: " + score, barX + barWidth + 14, barY + 15);
+        g2d.drawString("Poziom: " + level + "  |  Wrogowie: " + enemiesLeft + "  |  Wynik: " + score, barX + barWidth + 14, 33);
 
         // 2. Dolny pasek podpowiedzi
         g2d.setColor(new Color(200, 205, 215));
-        g2d.setFont(new Font("SansSerif", Font.PLAIN, 13));
-        g2d.drawString("Ruch: WSAD / Strzałki   |   Rzut mieczem: LPM   |   Restart: R", 15, canvasHeight - 8);
+        g2d.setFont(new Font("SansSerif", Font.PLAIN, 12));
+        g2d.drawString("Ruch: WSAD  |  Dash: Spacja  |  Rzut mieczem: LPM  |  Dźwięk: M  |  Pauza: ESC", 15, canvasHeight - 8);
 
         // 3. Celownik na pozycji kursora
         if (mousePos != null && player.getHp() > 0) {

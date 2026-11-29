@@ -74,4 +74,30 @@ public class LevelMap {
         }
         return mapGrid[row][col];
     }
+
+    public String serializeGrid() {
+        StringBuilder sb = new StringBuilder();
+        for (int row = 0; row < ROWS; row++) {
+            for (int col = 0; col < COLS; col++) {
+                sb.append(mapGrid[row][col]);
+                if (row < ROWS - 1 || col < COLS - 1) {
+                    sb.append(",");
+                }
+            }
+        }
+        return sb.toString();
+    }
+
+    public void deserializeGrid(String data) {
+        if (data == null || data.isEmpty()) return;
+        String[] parts = data.split(",");
+        int idx = 0;
+        for (int row = 0; row < ROWS; row++) {
+            for (int col = 0; col < COLS; col++) {
+                if (idx < parts.length) {
+                    mapGrid[row][col] = Integer.parseInt(parts[idx++]);
+                }
+            }
+        }
+    }
 }
