@@ -1,6 +1,8 @@
 package graphics;
 
 import javax.imageio.ImageIO;
+import java.awt.Color;
+import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.io.InputStream;
@@ -9,12 +11,11 @@ public class AssetManager {
 
     private BufferedImage spriteSheet;
 
-    // Wycięte kafelki środowiska (16x16 px w oryginale)
     public BufferedImage floorTile;
     public BufferedImage wallTile;
     public BufferedImage spikeTile;
+    public BufferedImage swordProjectile;
 
-    // Klatki animacji gracza (rycerz - 4 klatki bezruchu, 4 klatki biegu)
     public BufferedImage[] playerIdle;
     public BufferedImage[] playerRun;
 
@@ -27,7 +28,6 @@ public class AssetManager {
         try (InputStream is = getClass().getResourceAsStream("/sprites/dungeon.png")) {
             if (is != null) {
                 spriteSheet = ImageIO.read(is);
-                System.out.println("Załadowano spritesheet: " + "/sprites/dungeon.png");
             } else {
                 System.err.println("Brak pliku " + "/sprites/dungeon.png" + " - używam tekstur zastępczych.");
             }
@@ -40,13 +40,39 @@ public class AssetManager {
         playerIdle = new BufferedImage[4];
         playerRun = new BufferedImage[4];
 
-        floorTile = spriteSheet.getSubimage(16, 64, 16, 16);
-        wallTile = spriteSheet.getSubimage(32, 16, 16, 16);
-        spikeTile = spriteSheet.getSubimage(32, 192, 16, 16);
+        if (spriteSheet != null) {
+            floorTile = spriteSheet.getSubimage(16, 64, 16, 16);
+            wallTile = spriteSheet.getSubimage(32, 16, 16, 16);
+            spikeTile = spriteSheet.getSubimage(32, 192, 16, 16);
 
-        for (int i = 0; i < 4; i++) {
-            playerIdle[i] = spriteSheet.getSubimage(128 + (i * 16), 100, 16, 28);
-            playerRun[i] = spriteSheet.getSubimage(192 + (i * 16), 100, 16, 28);
+            // Wycięcie miecza z kolumny broni w arkuszu
+            swordProjectile = spriteSheet.getSubimage(320, 16, 16, 22);
+
+            for (int i = 0; i < 4; i++) {
+                playerIdle[i] = spriteSheet.getSubimage(128 + (i * 16), 100, 16, 28);
+                playerRun[i] = spriteSheet.getSubimage(192 + (i * 16), 100, 16, 28);
+            }
+        } else {
+            floorTile = createPlaceholder(16, new Color(45, 48, 58), new Color(38, 40, 48));
+            wallTile = createPlaceholder(16, new Color(90, 95, 110), new Color(60, 64, 75));
+            spikeTile = createPlaceholder(16, new Color(180, 60, 60), new Color(45, 48, 58));
+            swordProjectile = createPlaceholder(22, Color.CYAN, Color.WHITE);
+
+            for (int i = 0; i < 4; i++) {
+                playerIdle[i] = createPlaceholder(28, new Color(70, 170, 230), Color.WHITE);
+                playerRun[i] = createPlaceholder(28, new Color(90, 200, 255), Color.YELLOW);
+            }
         }
+    }
+
+    private BufferedImage createPlaceholder(int h, Color fill, Color border) {
+        BufferedImage img = new BufferedImage(16, h, BufferedImage.TYPE_INT_ARGB);
+        Graphics2D g = img.createGraphics();
+        g.setColor(fill);
+        g.fillRect(0, 0, 16, h);
+        g.setColor(border);
+        g.drawRect(0, 0, 16 - 1, h - 1);
+        g.dispose();
+        return img;
     }
 }
