@@ -54,10 +54,10 @@ public class LevelMap {
                 int x = col * TILE_SIZE;
                 int y = row * TILE_SIZE;
 
-                // Najpierw zawsze rysujemy podłogę pod spodem
+                // Najpierw podłoga
                 g2d.drawImage(assets.floorTile, x, y, TILE_SIZE, TILE_SIZE, null);
 
-                // Następnie nakładamy ścianę lub pułapkę
+                // Następnie ściany lub pułapki
                 int tileType = mapGrid[row][col];
                 if (tileType == 1) {
                     g2d.drawImage(assets.wallTile, x, y, TILE_SIZE, TILE_SIZE, null);
