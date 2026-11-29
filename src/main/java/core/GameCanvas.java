@@ -41,7 +41,8 @@ public class GameCanvas extends JComponent implements ActionListener {
     }
 
     public static final int WIDTH = 800;
-    public static final int HEIGHT = 600;
+    public static final int HUD_HEIGHT = 56;
+    public static final int HEIGHT = 600 + HUD_HEIGHT;
     private static final int FPS = 60;
 
     private final Timer gameTimer;
@@ -64,6 +65,23 @@ public class GameCanvas extends JComponent implements ActionListener {
     private int score = 0;
     private int currentLevel = 1;
 
+    private double getScaleFactor() {
+        double scaleX = (double) getWidth() / WIDTH;
+        double scaleY = (double) getHeight() / HEIGHT;
+        return Math.min(scaleX, scaleY);
+    }
+
+    private Point toVirtualPoint(Point screenPoint) {
+        double scale = getScaleFactor();
+        if (scale <= 0) return new Point(0, 0);
+
+        double offsetX = (getWidth() - WIDTH * scale) / 2.0;
+        double offsetY = (getHeight() - HEIGHT * scale) / 2.0;
+
+        int virtualX = (int) ((screenPoint.x - offsetX) / scale);
+        int virtualY = (int) ((screenPoint.y - offsetY) / scale);
+        return new Point(virtualX, virtualY);
+    }
     public GameCanvas() {
         setPreferredSize(new Dimension(WIDTH, HEIGHT));
         setFocusable(true);
@@ -182,7 +200,7 @@ public class GameCanvas extends JComponent implements ActionListener {
                 requestFocusInWindow();
                 if (e.getButton() != MouseEvent.BUTTON1) return;
 
-                Point click = e.getPoint();
+                Point click = toVirtualPoint(e.getPoint());
 
                 if (gameState == GameState.MAIN_MENU) {
                     handleMainMenuClick(click);
@@ -195,12 +213,12 @@ public class GameCanvas extends JComponent implements ActionListener {
 
             @Override
             public void mouseMoved(MouseEvent e) {
-                mousePosition = e.getPoint();
+                mousePosition = toVirtualPoint(e.getPoint());
             }
 
             @Override
             public void mouseDragged(MouseEvent e) {
-                mousePosition = e.getPoint();
+                mousePosition = toVirtualPoint(e.getPoint());
             }
         };
 
@@ -242,7 +260,7 @@ public class GameCanvas extends JComponent implements ActionListener {
                 player.getCenterX(),
                 player.getCenterY(),
                 targetX,
-                targetY,
+                targetY - HUD_HEIGHT,
                 assetManager.swordProjectile
         );
         projectiles.add(p);
@@ -383,18 +401,39 @@ public class GameCanvas extends JComponent implements ActionListener {
         super.paintComponent(g);
         Graphics2D g2d = (Graphics2D) g;
 
-        g2d.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
-
-        g2d.setColor(new Color(20, 20, 26));
+        // Ciemne tło dla pasów bocznych (letterboxing)
+        g2d.setColor(new Color(12, 12, 16));
         g2d.fillRect(0, 0, getWidth(), getHeight());
 
-        // Scena gry (w menu głównym stanowi estetyczne tło)
-        levelMap.draw(g2d);
+        // Skalowanie proporcjonalne i wyśrodkowanie sceny
+        double scale = getScaleFactor();
+        double offsetX = (getWidth() - WIDTH * scale) / 2.0;
+        double offsetY = (getHeight() - HEIGHT * scale) / 2.0;
+
+        g2d.translate(offsetX, offsetY);
+        g2d.scale(scale, scale);
+
+        g2d.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
+
+        // Tło całej wirtualnej sceny
+        g2d.setColor(new Color(20, 20, 26));
+        g2d.fillRect(0, 0, WIDTH, HEIGHT);
 
         if (gameState == GameState.MAIN_MENU) {
+            java.awt.geom.AffineTransform oldTx = g2d.getTransform();
+            double bgScale = (double) HEIGHT / 600.0;
+            g2d.translate(-(WIDTH * bgScale - WIDTH) / 2.0, 0);
+            g2d.scale(bgScale, bgScale);
+            levelMap.draw(g2d);
+            g2d.setTransform(oldTx);
+
             menuRenderer.drawMainMenu(g2d, mousePosition, SaveManager.hasSaveFile(), WIDTH, HEIGHT);
             return;
         }
+
+        g2d.translate(0, HUD_HEIGHT);
+
+        levelMap.draw(g2d);
 
         for (Enemy enemy : enemies) {
             enemy.draw(g2d);
@@ -406,9 +445,10 @@ public class GameCanvas extends JComponent implements ActionListener {
             p.draw(g2d);
         }
 
-        // Celownik pokazujemy tylko podczas aktywnej gry
+        g2d.translate(0, -HUD_HEIGHT);
+
         Point activeCrosshair = (gameState == GameState.PLAYING) ? mousePosition : null;
-        hudRenderer.draw(g2d, player, score, currentLevel, enemies.size(), activeCrosshair, WIDTH, HEIGHT);
+        hudRenderer.draw(g2d, player, score, currentLevel, enemies.size(), activeCrosshair, WIDTH, HEIGHT, HUD_HEIGHT);
 
         if (gameState == GameState.PAUSED) {
             menuRenderer.drawPauseMenu(g2d, mousePosition, pauseStatusMessage, WIDTH, HEIGHT);
