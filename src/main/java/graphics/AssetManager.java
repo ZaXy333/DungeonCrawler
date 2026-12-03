@@ -24,6 +24,10 @@ public class AssetManager {
     public BufferedImage[] impIdle, impRun;
     public BufferedImage[] orcIdle, orcRun;
     public BufferedImage[] bossIdle, bossRun;
+    public BufferedImage potionRed;
+    public BufferedImage potionBlue;
+    public BufferedImage potionGreen;
+    public BufferedImage potionYellow;
 
     public AssetManager() {
         loadSpriteSheet("/sprites/dungeon.png");
@@ -57,8 +61,13 @@ public class AssetManager {
         if (spriteSheet != null) {
             floorTile = spriteSheet.getSubimage(16, 64, 16, 16);
             wallTile = spriteSheet.getSubimage(32, 16, 16, 16);
-            spikeTile = spriteSheet.getSubimage(32, 192, 16, 16);
+            spikeTile = spriteSheet.getSubimage(64, 192, 16, 16);
             swordProjectile = spriteSheet.getSubimage(336, 9, 16, 21);
+
+            potionRed = spriteSheet.getSubimage(288, 336, 16, 16);
+            potionBlue = spriteSheet.getSubimage(304, 336, 16, 16);
+            potionGreen = spriteSheet.getSubimage(320, 336, 16, 16);
+            potionYellow = spriteSheet.getSubimage(336, 336, 16, 16);
 
             for (int i = 0; i < 4; i++) {
                 // Gracz (Rycerz 16x28)
@@ -94,6 +103,10 @@ public class AssetManager {
                 impIdle[i] = impRun[i] = createPlaceholder(16, 16, Color.RED, Color.YELLOW);
                 orcIdle[i] = orcRun[i] = createPlaceholder(16, 23, new Color(60, 150, 60), Color.BLACK);
                 bossIdle[i] = bossRun[i] = createPlaceholder(32, 36, new Color(150, 40, 180), Color.RED);
+                potionRed = createPlaceholder(16, 16, Color.RED, Color.WHITE);
+                potionBlue = createPlaceholder(16, 16, Color.CYAN, Color.WHITE);
+                potionGreen = createPlaceholder(16, 16, Color.GREEN, Color.WHITE);
+                potionYellow = createPlaceholder(16, 16, Color.YELLOW, Color.WHITE);
             }
         }
     }

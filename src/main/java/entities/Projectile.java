@@ -15,17 +15,17 @@ public class Projectile {
     private final double angle;
     private final int width = 20;
     private final int height = 28;
-    private final int damage = 25;
+    private final int damage;
     private boolean active = true;
 
     private final BufferedImage sprite;
 
-    public Projectile(double startX, double startY, double targetX, double targetY, BufferedImage sprite) {
+    public Projectile(double startX, double startY, double targetX, double targetY, int damage, BufferedImage sprite) {
         this.x = startX - width / 2.0;
         this.y = startY - height / 2.0;
+        this.damage = damage;
         this.sprite = sprite;
 
-        // Obliczenie kąta kierunku lotu w radianach
         this.angle = Math.atan2(targetY - startY, targetX - startX);
         double speed = 7.5;
         this.vx = Math.cos(angle) * speed;

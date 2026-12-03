@@ -64,6 +64,17 @@ public class HudRenderer {
         g2d.setColor(new Color(240, 200, 75));
         g2d.drawString("Wynik: " + score, 590, 33);
 
+        int buffY = 48;
+        g2d.setFont(new Font("SansSerif", Font.BOLD, 11));
+        if (player.getSpeedBonusPercent() > 0) {
+            g2d.setColor(new Color(90, 235, 110));
+            g2d.drawString("Prędkość: +" + player.getSpeedBonusPercent() + "%", 260, buffY);
+        }
+        if (player.getBonusDamage() > 0) {
+            g2d.setColor(new Color(255, 220, 60));
+            g2d.drawString("Obrażenia: " + player.getAttackDamage() + " (+" + player.getBonusDamage() + ")", 410, buffY);
+        }
+
         // 2. Dolny pasek podpowiedzi (poniżej kafelków mapy)
         g2d.setColor(new Color(16, 17, 23));
         g2d.fillRect(0, canvasHeight - 24, canvasWidth, 24);

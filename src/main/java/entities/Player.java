@@ -19,12 +19,16 @@ public class Player extends Entity {
     private double stamina = 100.0;
     private final double maxStamina = 100.0;
     private static final double DASH_COST = 35.0;
-    private static final double STAMINA_REGEN = 0.35; // ~21 staminy na sekundę
+    private static final double STAMINA_REGEN = 0.35;
 
     private int dashTimer = 0;
     private double dashDirX = 0;
     private double dashDirY = 0;
-    private double prevX, prevY; // Pozycja z poprzedniej klatki do rysowania smugi
+    private double prevX, prevY;
+
+    // Permanentne ulepszenia z mikstur
+    private double speedMultiplier = 1.0;
+    private int bonusDamage = 0;
 
     public Player(double x, double y, AssetManager assets, LevelMap levelMap) {
         super(x, y, 28, 48, 3.2, 100);
@@ -36,14 +40,13 @@ public class Player extends Entity {
     }
 
     public boolean tryDash() {
-        // Nie można odpalić dasha w trakcie innego dasha lub bez wystarczającej staminy
         if (dashTimer > 0 || stamina < DASH_COST) {
             return false;
         }
 
         stamina -= DASH_COST;
-        dashTimer = 10; // Czas trwania zrywu (10 klatek = ~165 ms)
-        invulnerabilityTimer = Math.max(invulnerabilityTimer, 12); // Krótka nietykalność podczas uniku
+        dashTimer = 10;
+        invulnerabilityTimer = Math.max(invulnerabilityTimer, 12);
 
         double dx = 0;
         double dy = 0;
@@ -57,7 +60,6 @@ public class Player extends Entity {
             dashDirX = dx / len;
             dashDirY = dy / len;
         } else {
-            // Jeśli gracz stoi w miejscu, zryw idzie w kierunku, w którym patrzy
             dashDirX = facingRight ? 1.0 : -1.0;
             dashDirY = 0.0;
         }
@@ -74,14 +76,13 @@ public class Player extends Entity {
             invulnerabilityTimer--;
         }
 
-        // Regeneracja staminy, gdy gracz nie wykonuje zrywu
         if (dashTimer == 0 && stamina < maxStamina) {
             stamina = Math.min(maxStamina, stamina + STAMINA_REGEN);
         }
 
         if (dashTimer > 0) {
             dashTimer--;
-            double dashSpeed = speed * 3.2;
+            double dashSpeed = speed * speedMultiplier * 3.2;
             moveWithCollision(dashDirX * dashSpeed, 0);
             moveWithCollision(0, dashDirY * dashSpeed);
             updateAnimation(true);
@@ -110,8 +111,9 @@ public class Player extends Entity {
             dy /= length;
         }
 
-        moveWithCollision(dx * speed, 0);
-        moveWithCollision(0, dy * speed);
+        double currentSpeed = speed * speedMultiplier;
+        moveWithCollision(dx * currentSpeed, 0);
+        moveWithCollision(0, dy * currentSpeed);
 
         checkTrapHazard();
         updateAnimation(isMoving);
@@ -171,7 +173,6 @@ public class Player extends Entity {
 
         Composite originalComposite = g2d.getComposite();
 
-        // Efekt smugi (powidoku) w trakcie wykonywania Dasha
         if (dashTimer > 0) {
             g2d.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.35f));
             drawSprite(g2d, sprite, prevX, prevY);
@@ -205,6 +206,36 @@ public class Player extends Entity {
         this.y = startY;
         this.prevX = startX;
         this.prevY = startY;
+    }
+
+    public void applyPotion(Potion.PotionType type) {
+        switch (type) {
+            case RED -> heal(30);
+            case BLUE -> stamina = Math.min(maxStamina, stamina + 60.0);
+            case GREEN -> speedMultiplier += 0.10;
+            case YELLOW -> bonusDamage += 10;
+        }
+    }
+
+    public int getAttackDamage() {
+        return 25 + bonusDamage;
+    }
+
+    public int getSpeedBonusPercent() {
+        return (int) Math.round((speedMultiplier - 1.0) * 100);
+    }
+
+    public int getBonusDamage() {
+        return bonusDamage;
+    }
+
+    public void setUpgrades(double speedMultiplier, int bonusDamage) {
+        this.speedMultiplier = speedMultiplier;
+        this.bonusDamage = bonusDamage;
+    }
+
+    public double getSpeedMultiplier() {
+        return speedMultiplier;
     }
 
     public double getStamina() { return stamina; }

@@ -25,6 +25,8 @@ public class SaveManager {
             double playerX,
             double playerY,
             int playerHp,
+            double speedMultiplier,
+            int bonusDamage,
             List<EnemySaveData> enemies
     ) {}
 
@@ -39,10 +41,12 @@ public class SaveManager {
         props.setProperty("score", String.valueOf(score));
         props.setProperty("mapData", levelMap.serializeGrid());
 
-        // Stan gracza
+        // Stan i ulepszenia gracza
         props.setProperty("player.x", String.valueOf(player.getX()));
         props.setProperty("player.y", String.valueOf(player.getY()));
         props.setProperty("player.hp", String.valueOf(player.getHp()));
+        props.setProperty("player.speedMultiplier", String.valueOf(player.getSpeedMultiplier()));
+        props.setProperty("player.bonusDamage", String.valueOf(player.getBonusDamage()));
 
         // Lista i stan wszystkich przeciwników
         props.setProperty("enemies.count", String.valueOf(enemies.size()));
@@ -77,6 +81,8 @@ public class SaveManager {
             double playerX = Double.parseDouble(props.getProperty("player.x", "34"));
             double playerY = Double.parseDouble(props.getProperty("player.y", "24"));
             int playerHp = Integer.parseInt(props.getProperty("player.hp", "100"));
+            double speedMult = Double.parseDouble(props.getProperty("player.speedMultiplier", "1.0"));
+            int bonusDmg = Integer.parseInt(props.getProperty("player.bonusDamage", "0"));
 
             int enemyCount = Integer.parseInt(props.getProperty("enemies.count", "0"));
             List<EnemySaveData> enemyList = new ArrayList<>();
@@ -91,7 +97,7 @@ public class SaveManager {
                 enemyList.add(new EnemySaveData(type, ex, ey, ehp));
             }
 
-            return new SaveData(level, score, mapData, playerX, playerY, playerHp, enemyList);
+            return new SaveData(level, score, mapData, playerX, playerY, playerHp, speedMult, bonusDmg, enemyList);
         } catch (Exception e) {
             System.err.println("Błąd odczytu zapisu: " + e.getMessage());
             return null;

@@ -7,9 +7,11 @@
     <list default="true" id="e69db6d7-7d81-4c7e-b3fc-f89ef9e1d6ef" name="Changes" comment="">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/main/java/core/GameCanvas.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/core/GameCanvas.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/core/SaveManager.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/core/SaveManager.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/entities/Player.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/entities/Player.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/entities/Projectile.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/entities/Projectile.java" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/main/java/graphics/AssetManager.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/graphics/AssetManager.java" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/main/java/graphics/HudRenderer.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/graphics/HudRenderer.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/nwwo/nwta/Main.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/nwwo/nwta/Main.java" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -37,26 +39,26 @@
     <option name="hideEmptyMiddlePackages" value="true" />
     <option name="showLibraryContents" value="true" />
   </component>
-  <component name="PropertiesComponent"><![CDATA[{
-  "keyToString": {
-    "RunOnceActivity.OpenProjectViewOnStart": "true",
-    "RunOnceActivity.ShowReadmeOnStart": "true",
-    "WebServerToolWindowFactoryState": "false",
-    "git-widget-placeholder": "main",
-    "last_opened_file_path": "F:/PROGRAMOWANIE/DungeonCrawler/src/main/resources/sprites",
-    "node.js.detected.package.eslint": "true",
-    "node.js.detected.package.tslint": "true",
-    "node.js.selected.package.eslint": "(autodetect)",
-    "node.js.selected.package.tslint": "(autodetect)",
-    "nodejs_package_manager_path": "npm",
-    "onboarding.tips.debug.path": "F:/PROGRAMOWANIE/DungeonCrawler/src/main/java/nwwo/nwta/Main.java",
-    "project.structure.last.edited": "Modules",
-    "project.structure.proportion": "0.0",
-    "project.structure.side.proportion": "0.0",
-    "settings.editor.selected.configurable": "preferences.lookFeel",
-    "vue.rearranger.settings.migration": "true"
+  <component name="PropertiesComponent">{
+  &quot;keyToString&quot;: {
+    &quot;RunOnceActivity.OpenProjectViewOnStart&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.ShowReadmeOnStart&quot;: &quot;true&quot;,
+    &quot;WebServerToolWindowFactoryState&quot;: &quot;false&quot;,
+    &quot;git-widget-placeholder&quot;: &quot;main&quot;,
+    &quot;last_opened_file_path&quot;: &quot;F:/PROGRAMOWANIE/DungeonCrawler/src/main/resources/sprites&quot;,
+    &quot;node.js.detected.package.eslint&quot;: &quot;true&quot;,
+    &quot;node.js.detected.package.tslint&quot;: &quot;true&quot;,
+    &quot;node.js.selected.package.eslint&quot;: &quot;(autodetect)&quot;,
+    &quot;node.js.selected.package.tslint&quot;: &quot;(autodetect)&quot;,
+    &quot;nodejs_package_manager_path&quot;: &quot;npm&quot;,
+    &quot;onboarding.tips.debug.path&quot;: &quot;F:/PROGRAMOWANIE/DungeonCrawler/src/main/java/nwwo/nwta/Main.java&quot;,
+    &quot;project.structure.last.edited&quot;: &quot;Modules&quot;,
+    &quot;project.structure.proportion&quot;: &quot;0.0&quot;,
+    &quot;project.structure.side.proportion&quot;: &quot;0.0&quot;,
+    &quot;settings.editor.selected.configurable&quot;: &quot;preferences.lookFeel&quot;,
+    &quot;vue.rearranger.settings.migration&quot;: &quot;true&quot;
   }
-}]]></component>
+}</component>
   <component name="RecentsManager">
     <key name="CopyFile.RECENT_KEYS">
       <recent name="F:\PROGRAMOWANIE\DungeonCrawler\src\main\resources\sprites" />
@@ -96,7 +98,9 @@
       <workItem from="1795869076882" duration="1790000" />
       <workItem from="1795871519769" duration="2539000" />
       <workItem from="1795961690028" duration="13000" />
-      <workItem from="1795961713233" duration="5706000" />
+      <workItem from="1795961713233" duration="5760000" />
+      <workItem from="1795984775122" duration="276000" />
+      <workItem from="1796296324871" duration="746000" />
     </task>
     <servers />
   </component>

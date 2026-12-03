@@ -3,6 +3,7 @@ package core;
 import audio.SoundManager;
 import entities.Enemy;
 import entities.Player;
+import entities.Potion;
 import entities.Projectile;
 import graphics.AssetManager;
 import graphics.HudRenderer;
@@ -26,6 +27,7 @@ import java.awt.event.ActionListener;
 import java.awt.event.KeyEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
+import java.awt.geom.AffineTransform;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
@@ -59,6 +61,7 @@ public class GameCanvas extends JComponent implements ActionListener {
     private Player player;
     private final List<Projectile> projectiles = new ArrayList<>();
     private final List<Enemy> enemies = new ArrayList<>();
+    private final List<Potion> potions = new ArrayList<>();
 
     private Point mousePosition = new Point(WIDTH / 2, HEIGHT / 2);
     private int attackCooldown = 0;
@@ -82,6 +85,7 @@ public class GameCanvas extends JComponent implements ActionListener {
         int virtualY = (int) ((screenPoint.y - offsetY) / scale);
         return new Point(virtualX, virtualY);
     }
+
     public GameCanvas() {
         setPreferredSize(new Dimension(WIDTH, HEIGHT));
         setFocusable(true);
@@ -93,7 +97,7 @@ public class GameCanvas extends JComponent implements ActionListener {
         soundManager = new SoundManager();
 
         initNewGame();
-        gameState = GameState.MAIN_MENU; // Startujemy w menu głównym
+        gameState = GameState.MAIN_MENU;
 
         setupKeyBindings();
         setupMouseControls();
@@ -108,6 +112,7 @@ public class GameCanvas extends JComponent implements ActionListener {
         levelMap.generateLevel();
         player = new Player(LevelMap.TILE_SIZE + 2, LevelMap.TILE_SIZE - 8, assetManager, levelMap);
         projectiles.clear();
+        potions.clear();
         spawnEnemiesForLevel(currentLevel);
         pauseStatusMessage = "";
         gameState = GameState.PLAYING;
@@ -120,19 +125,18 @@ public class GameCanvas extends JComponent implements ActionListener {
         currentLevel = data.level();
         score = data.score();
 
-        // Odtworzenie dokładnego układu mapy
         if (!data.mapData().isEmpty()) {
             levelMap.deserializeGrid(data.mapData());
         } else {
             levelMap.generateLevel();
         }
 
-        // Odtworzenie pozycji i HP gracza
         player = new Player(data.playerX(), data.playerY(), assetManager, levelMap);
         player.setHp(data.playerHp());
+        player.setUpgrades(data.speedMultiplier(), data.bonusDamage());
 
-        // Odtworzenie wszystkich przeciwników, ich typów, pozycji i HP
         projectiles.clear();
+        potions.clear();
         enemies.clear();
         for (SaveManager.EnemySaveData esd : data.enemies()) {
             Enemy enemy = new Enemy(esd.x(), esd.y(), esd.type(), assetManager, levelMap, player, currentLevel);
@@ -151,6 +155,7 @@ public class GameCanvas extends JComponent implements ActionListener {
         player.resetPosition(LevelMap.TILE_SIZE + 2, LevelMap.TILE_SIZE - 8);
         player.heal(25);
         projectiles.clear();
+        potions.clear();
         spawnEnemiesForLevel(currentLevel);
     }
 
@@ -261,6 +266,7 @@ public class GameCanvas extends JComponent implements ActionListener {
                 player.getCenterY(),
                 targetX,
                 targetY - HUD_HEIGHT,
+                player.getAttackDamage(),
                 assetManager.swordProjectile
         );
         projectiles.add(p);
@@ -306,7 +312,6 @@ public class GameCanvas extends JComponent implements ActionListener {
 
         bindKey(im, am, KeyEvent.VK_M, "toggle_mute", true, soundManager::toggleMute);
 
-        // ESC otwiera/zamyka menu pauzy podczas rozgrywki
         bindKey(im, am, KeyEvent.VK_ESCAPE, "toggle_pause", true, () -> {
             if (gameState == GameState.PLAYING) {
                 pauseStatusMessage = "";
@@ -340,7 +345,6 @@ public class GameCanvas extends JComponent implements ActionListener {
     }
 
     private void updateLogic() {
-        // Logika świata działa wyłącznie w stanie PLAYING
         if (gameState != GameState.PLAYING) {
             return;
         }
@@ -352,6 +356,7 @@ public class GameCanvas extends JComponent implements ActionListener {
         int hpBeforeUpdate = player.getHp();
         player.update();
 
+        // 1. Aktualizacja pocisków
         Iterator<Projectile> projIt = projectiles.iterator();
         while (projIt.hasNext()) {
             Projectile p = projIt.next();
@@ -373,13 +378,30 @@ public class GameCanvas extends JComponent implements ActionListener {
             }
         }
 
+        // 2. Aktualizacja przeciwników i drop mikstur
         Iterator<Enemy> enemyIt = enemies.iterator();
         while (enemyIt.hasNext()) {
             Enemy enemy = enemyIt.next();
             enemy.update();
             if (enemy.isDead()) {
                 score += enemy.getScoreReward();
+                tryDropPotion(enemy);
                 enemyIt.remove();
+            }
+        }
+
+        // 3. Aktualizacja i zbieranie mikstur (poza pętlą przeciwników)
+        Iterator<Potion> potionIt = potions.iterator();
+        while (potionIt.hasNext()) {
+            Potion potion = potionIt.next();
+            potion.update();
+
+            if (player.getBounds().intersects(potion.getBounds())) {
+                player.applyPotion(potion.getType());
+                soundManager.playEffect("levelcomplete");
+                potionIt.remove();
+            } else if (potion.isExpired()) {
+                potionIt.remove();
             }
         }
 
@@ -391,8 +413,34 @@ public class GameCanvas extends JComponent implements ActionListener {
             soundManager.playPlayerHurt();
         }
 
-        if (enemies.isEmpty()) {
+        if (enemies.isEmpty() && potions.isEmpty()) {
             advanceToNextLevel();
+        }
+    }
+
+    private void tryDropPotion(Enemy enemy) {
+        boolean isBoss = (enemy.getType() == Enemy.EnemyType.BOSS);
+        if (!isBoss && random.nextInt(100) >= 50) {
+            return; // 50% szansy na drop ze zwykłego przeciwnika
+        }
+
+        potions.add(new Potion(enemy.getX(), enemy.getY(), rollPotionType(), assetManager));
+
+        if (isBoss) {
+            potions.add(new Potion(enemy.getX() + 18, enemy.getY() + 10, rollPotionType(), assetManager));
+        }
+    }
+
+    private Potion.PotionType rollPotionType() {
+        int roll = random.nextInt(100);
+        if (roll < 35) {
+            return Potion.PotionType.YELLOW; // 35%
+        } else if (roll < 70) {
+            return Potion.PotionType.GREEN;  // 35%
+        } else if (roll < 85) {
+            return Potion.PotionType.RED;    // 15%
+        } else {
+            return Potion.PotionType.BLUE;   // 15%
         }
     }
 
@@ -401,11 +449,9 @@ public class GameCanvas extends JComponent implements ActionListener {
         super.paintComponent(g);
         Graphics2D g2d = (Graphics2D) g;
 
-        // Ciemne tło dla pasów bocznych (letterboxing)
         g2d.setColor(new Color(12, 12, 16));
         g2d.fillRect(0, 0, getWidth(), getHeight());
 
-        // Skalowanie proporcjonalne i wyśrodkowanie sceny
         double scale = getScaleFactor();
         double offsetX = (getWidth() - WIDTH * scale) / 2.0;
         double offsetY = (getHeight() - HEIGHT * scale) / 2.0;
@@ -415,12 +461,11 @@ public class GameCanvas extends JComponent implements ActionListener {
 
         g2d.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
 
-        // Tło całej wirtualnej sceny
         g2d.setColor(new Color(20, 20, 26));
         g2d.fillRect(0, 0, WIDTH, HEIGHT);
 
         if (gameState == GameState.MAIN_MENU) {
-            java.awt.geom.AffineTransform oldTx = g2d.getTransform();
+            AffineTransform oldTx = g2d.getTransform();
             double bgScale = (double) HEIGHT / 600.0;
             g2d.translate(-(WIDTH * bgScale - WIDTH) / 2.0, 0);
             g2d.scale(bgScale, bgScale);
@@ -434,6 +479,10 @@ public class GameCanvas extends JComponent implements ActionListener {
         g2d.translate(0, HUD_HEIGHT);
 
         levelMap.draw(g2d);
+
+        for (Potion potion : potions) {
+            potion.draw(g2d);
+        }
 
         for (Enemy enemy : enemies) {
             enemy.draw(g2d);
